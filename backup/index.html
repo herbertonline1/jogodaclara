@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clara Car - Teste de Habilitação</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 600px;
+            border: 4px solid #34495e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            display: flex; /* Adicionado para centralizar o canvas */
+            justify-content: center; /* Adicionado para centralizar o canvas */
+            align-items: center; /* Adicionado para centralizar o canvas */
+        }
+
+        #game-canvas {
+            background-color: #2c3e50;
+            display: block;
+            width: 100%; /* Garante que o canvas ocupe a largura total do container */
+            height: 100%; /* Garante que o canvas ocupe a altura total do container */
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(44, 62, 80, 0.9);
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #f39c12;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #3498db;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            max-width: 600px;
+        }
+
+        .story-text {
+            background-color: rgba(52, 73, 94, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            max-height: 300px;
+            overflow-y: auto;
+            width: 90%; /* Ajuste para responsividade */
+            max-width: 600px; /* Limite de largura */
+        }
+
+        button {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 15px 0; /* Reduzido para evitar excesso de espaço embaixo */
+            transition: background-color 0.3s;
+            position: relative; /* Garante que fique acima de outros elementos */
+            z-index: 20; /* Garante que o botão fique sempre na frente */
+            display: inline-block; /* Evita que ocupe toda a largura */
+        }
+
+        button:hover {
+            background-color: #2ecc71;
+        }
+
+        #restart-btn {
+            background-color: #e74c3c;
+        }
+
+        #restart-btn:hover {
+            background-color: #c0392b;
+        }
+
+        #controls-info {
+            margin-top: 20px;
+            background-color: rgba(52, 73, 94, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            width: 90%; /* Ajuste para responsividade */
+            max-width: 600px; /* Limite de largura */
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 5;
+            font-size: 1rem;
+        }
+
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: none; /* Escondido por padrão, ativado via JS para mobile */
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 5;
+        }
+
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: white;
+            user-select: none;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        #direction-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .direction-row {
+            display: flex;
+        }
+
+        #results-container {
+            text-align: center;
+        }
+
+        #score-display {
+            font-size: 1.5rem;
+            margin: 20px 0;
+            color: #f1c40f;
+        }
+
+        #victory-screen img {
+            width: 300px; /* Ajustado para a imagem da carteira de motorista */
+            height: auto; /* Mantém a proporção */
+            border-radius: 10px; /* Borda mais suave para a carteira */
+            object-fit: contain; /* Garante que a imagem inteira seja visível */
+            margin-bottom: 20px;
+            border: 5px solid #f39c12;
+            box-shadow: 0 0 15px rgba(243, 156, 18, 0.7);
+            max-width: 90%; /* Responsividade da imagem */
+        }
+
+        #music-player {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #music-player button {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            margin: 0; /* Remove a margem extra */
+        }
+
+        /* Estilos para o texto "POW!" */
+        #pow-text {
+            position: absolute;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #e74c3c;
+            text-shadow: 3px 3px 0px #c0392b, -3px -3px 0px #c0392b, 3px -3px 0px #c0392b, -3px 3px 0px #c0392b;
+            z-index: 11;
+            animation: powFadeOut 0.8s forwards;
+            pointer-events: none; /* Permite cliques através do texto */
+            display: none; /* Escondido por padrão */
+        }
+
+        @keyframes powFadeOut {
+            0% { opacity: 1; transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: scale(1.5) rotate(15deg); }
+        }
+
+        /* Estilos para a tela de animação do shopping */
+        #shopping-animation-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #2c3e50; /* Cor de fundo da estrada */
+            z-index: 12; /* Acima de tudo */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #shopping-animation-screen.hidden {
+            display: none;
+        }
+
+        #shopping-animation-screen .car-animation {
+            position: absolute;
+            width: 40px;
+            height: 70px;
+            background-color: #9b59b6; /* Cor do carro da Clara */
+            border-radius: 5px;
+            bottom: -100px; /* Começa fora da tela */
+            left: 50%;
+            transform: translateX(-50%);
+            animation: driveToShopping 8s forwards; /* Duração da animação */
+            z-index: 1;
+        }
+
+        #shopping-animation-screen .car-animation::before,
+        #shopping-animation-screen .car-animation::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ecf0f1; /* Faróis */
+            border-radius: 2px;
+            top: 5px;
+        }
+
+        #shopping-animation-screen .car-animation::before {
+            left: 5px;
+        }
+
+        #shopping-animation-screen .car-animation::after {
+            right: 5px;
+        }
+
+        #shopping-animation-screen .road-line {
+            position: absolute;
+            width: 10px;
+            height: 50px;
+            background-color: #ecf0f1;
+            animation: moveRoadLines 8s linear infinite;
+            left: 50%; /* Centraliza as linhas da estrada */
+            transform: translateX(-50%); /* Ajuste fino para centralização */
+        }
+
+        #shopping-animation-screen .road-line:nth-child(1) { top: 0%; animation-delay: 0s; }
+        #shopping-animation-screen .road-line:nth-child(2) { top: 25%; animation-delay: 2s; }
+        #shopping-animation-screen .road-line:nth-child(3) { top: 50%; animation-delay: 4s; }
+        #shopping-animation-screen .road-line:nth-child(4) { top: 75%; animation-delay: 6s; }
+
+        /* Estilos para os carros de tráfego */
+        #shopping-animation-screen .traffic-car {
+            position: absolute;
+            width: 40px;
+            height: 70px;
+            border-radius: 5px;
+            bottom: -100px; /* Começa fora da tela */
+            z-index: 0; /* Atrás do carro da Clara */
+            animation: trafficDrive 10s linear infinite;
+        }
+
+        #shopping-animation-screen .traffic-car.red { background-color: #e74c3c; left: 30%; animation-delay: 2s; }
+        #shopping-animation-screen .traffic-car.blue { background-color: #3498db; left: 70%; animation-delay: 5s; }
+        #shopping-animation-screen .traffic-car.green { background-color: #2ecc71; left: 40%; animation-delay: 8s; }
+
+        #shopping-animation-screen .traffic-car::before,
+        #shopping-animation-screen .traffic-car::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ecf0f1; /* Faróis */
+            border-radius: 2px;
+            top: 5px;
+        }
+
+        #shopping-animation-screen .traffic-car::before { left: 5px; }
+        #shopping-animation-screen .traffic-car::after { right: 5px; }
+
+
+        #shopping-animation-screen .shopping-mall {
+            position: absolute;
+            width: 400px; /* Aumentado para um prédio */
+            height: 300px; /* Aumentado para um prédio */
+            background-color: #34495e;
+            border-radius: 10px 10px 0 0; /* Sem borda arredondada na base */
+            bottom: 0; /* Fixado na parte inferior */
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            z-index: 0;
+            box-shadow: 0 -10px 20px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 10px;
+        }
+
+        #shopping-animation-screen .shopping-mall.show {
+            opacity: 1;
+        }
+
+        #shopping-animation-screen .shopping-mall::before {
+            content: 'Shopping RioMar';
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            color: #f39c12;
+            font-size: 1.8rem; /* Tamanho maior */
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #shopping-animation-screen .shopping-mall .door {
+            position: absolute;
+            width: 60px; /* Porta maior */
+            height: 100px; /* Porta maior */
+            background-color: #7f8c8d;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-top-left-radius: 5px;
+            border-top-right-radius: 5px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #shopping-animation-screen .shopping-mall .window {
+            position: absolute;
+            background-color: #a0d2eb; /* Cor de janela */
+            border: 1px solid #2c3e50;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        #shopping-animation-screen .shopping-mall .window.w1 { top: 80px; left: 50px; width: 60px; height: 40px; }
+        #shopping-animation-screen .shopping-mall .window.w2 { top: 80px; right: 50px; width: 60px; height: 40px; }
+        #shopping-animation-screen .shopping-mall .window.w3 { top: 140px; left: 50px; width: 60px; height: 40px; }
+        #shopping-animation-screen .shopping-mall .window.w4 { top: 140px; right: 50px; width: 60px; height: 40px; }
+        #shopping-animation-screen .shopping-mall .window.w5 { top: 200px; left: 50px; width: 60px; height: 40px; }
+        #shopping-animation-screen .shopping-mall .window.w6 { top: 200px; right: 50px; width: 60px; height: 40px; }
+
+
+        @keyframes driveToShopping {
+            0% { bottom: -100px; }
+            50% { bottom: 200px; } /* Carro no meio da tela */
+            100% { bottom: 50px; } /* Carro estacionado em frente ao shopping */
+        }
+
+        @keyframes trafficDrive {
+            0% { bottom: -100px; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { bottom: 100vh; opacity: 0; } /* Passa por toda a tela */
+        }
+
+        @keyframes moveRoadLines {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+
+        /* Media Queries para Responsividade */
+        @media (max-width: 768px) {
+            #game-container {
+                width: 100%;
+                height: 100vh;
+                max-width: none;
+                border: none;
+                border-radius: 0;
+            }
+
+            #mobile-controls {
+                display: flex; /* Mostra os controles móveis */
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            p {
+                font-size: 1rem;
+            }
+
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 20px;
+            }
+
+            #music-player {
+                top: auto;
+                bottom: 10px;
+                right: 10px;
+                left: 10px;
+                width: auto;
+                justify-content: center;
+                flex-wrap: wrap; /* Permite que os botões quebrem a linha */
+            }
+
+            #music-player button {
+                margin: 5px; /* Ajusta a margem para botões menores */
+            }
+
+            #shopping-animation-screen .shopping-mall {
+                width: 90%;
+                height: 250px;
+            }
+            #shopping-animation-screen .shopping-mall::before {
+                font-size: 1.2rem;
+            }
+            #shopping-animation-screen .shopping-mall .window.w1 { top: 60px; left: 30px; width: 50px; height: 30px; }
+            #shopping-animation-screen .shopping-mall .window.w2 { top: 60px; right: 30px; width: 50px; height: 30px; }
+            #shopping-animation-screen .shopping-mall .window.w3 { top: 110px; left: 30px; width: 50px; height: 30px; }
+            #shopping-animation-screen .shopping-mall .window.w4 { top: 110px; right: 30px; width: 50px; height: 30px; }
+            #shopping-animation-screen .shopping-mall .window.w5 { top: 160px; left: 30px; width: 50px; height: 30px; }
+            #shopping-animation-screen .shopping-mall .window.w6 { top: 160px; right: 30px; width: 50px; height: 30px; }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            h2 {
+                font-size: 1.3rem;
+            }
+            p {
+                font-size: 0.9rem;
+            }
+            button {
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+            .control-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 18px;
+            }
+            #mobile-controls {
+                padding: 0 10px;
+            }
+            #hud {
+                font-size: 0.9rem;
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+
+        <div id="hud">
+            <div>Velocidade: <span id="speed">0</span> km/h</div>
+            <div>Pontuação: <span id="score">100</span></div>
+            <div>Tempo: <span id="time">0</span>s</div>
+            <div>Fase: <span id="level">1</span>/5</div>
+        </div>
+
+        <div id="music-player">
+            <audio id="game-audio" controls autoplay loop>
+                <!-- As fontes das músicas serão adicionadas via JavaScript -->
+            </audio>
+            <button id="play-pause-btn">Play</button>
+            <button id="next-song-btn">Próxima</button>
+        </div>
+
+        <div id="mobile-controls">
+            <div class="control-btn" id="brake-btn">FREAR</div>
+            <div id="direction-controls">
+                <div class="direction-row">
+                    <div class="control-btn" id="forward-btn">↑</div>
+                </div>
+                <div class="direction-row">
+                    <div class="control-btn" id="left-btn">←</div>
+                    <div class="control-btn" id="backward-btn">↓</div>
+                    <div class="control-btn" id="right-btn">→</div>
+                </div>
+            </div>
+            <div class="control-btn" id="accelerate-btn">ACEL</div>
+        </div>
+
+        <div id="intro-screen" class="screen">
+            <h1>Clara Car</h1>
+            <div class="story-text">
+                <p>Clara sempre sonhou em ter sua própria habilitação. Após meses de estudo e aulas práticas,
+                ela finalmente chegou o dia do teste final.</p>
+                <p>Infelizmente, na hora da baliza, seus nervos falaram mais alto. Um pequeno toque no cone
+                foi suficiente para a reprovação. Agora, ela precisa pagar R$ 150,00 para refazer a prova.</p>
+                <p>Ajude Clara a praticar e passar no teste de habilitação desta vez! Você precisará completar
+                o percurso, fazer baliza e estacionar na garagem sem cometer infrações.</p>
+            </div>
+            <button id="start-btn">Começar a Prática</button>
+            <div id="controls-info">
+                <h3>Controles:</h3>
+                <p>Setas ou WASD: Dirigir o carro</p>
+                <p>Espaço: Freio de mão</p>
+                <p>Toque nos botões na versão mobile</p>
+            </div>
+        </div>
+
+        <div id="level-complete-screen" class="screen hidden">
+            <h2>Parabéns!</h2>
+            <p>Você completou esta fase do teste!</p>
+            <button id="next-level-btn">Próxima Fase</button>
+        </div>
+
+        <div id="game-over-screen" class="screen hidden">
+            <h2>Reprovada!</h2>
+            <p>Clara não passou no teste desta vez.</p>
+            <p id="score-display">Sua pontuação: 0</p>
+            <p>Prejuízo: R$ <span id="cost-display">150</span>,00</p>
+            <button id="restart-btn">Tentar Novamente</button>
+        </div>
+
+        <div id="victory-screen" class="screen hidden">
+            <h1>Parabéns, Clara!</h1>
+            <img src="/2025-09-12_144942.jpg" alt="Carteira de Motorista da Clara">
+            <h2>Você conseguiu sua habilitação!</h2>
+            <p>Com muita prática e dedicação, você superou todos os desafios e agora é uma motorista habilitada!</p>
+            <button id="continue-to-shopping-btn">Ir para o Shopping RioMar</button> <!-- Novo botão -->
+            <button id="play-again-btn">Jogar Novamente</button>
+        </div>
+
+        <!-- Nova tela para a animação do shopping -->
+        <div id="shopping-animation-screen" class="screen hidden">
+            <div class="road-line"></div>
+            <div class="road-line"></div>
+            <div class="road-line"></div>
+            <div class="road-line"></div>
+            <div class="car-animation"></div>
+            <!-- Carros de tráfego -->
+            <div class="traffic-car red"></div>
+            <div class="traffic-car blue"></div>
+            <div class="traffic-car green"></div>
+            <div class="shopping-mall">
+                <div class="door"></div>
+                <div class="window w1"></div>
+                <div class="window w2"></div>
+                <div class="window w3"></div>
+                <div class="window w4"></div>
+                <div class="window w5"></div>
+                <div class="window w6"></div>
+            </div>
+            <button id="shopping-play-again-btn" class="hidden" style="margin-top: 20px;">Jogar Novamente</button>
+        </div>
+
+        <!-- Elemento para o texto "POW!" -->
+        <div id="pow-text" style="position: absolute; display: none;">POW!</div>
+    </div>
+
+    <script>
+        // Game variables
+        let canvas, ctx;
+        let car = {
+            x: 100,
+            y: 300,
+            width: 40,
+            height: 70,
+            speed: 0,
+            maxSpeed: 5,
+            acceleration: 0.1,
+            deceleration: 0.2,
+            rotation: 0,
+            steering: 0,
+            maxSteering: 0.05
+        };
+
+        let obstacles = [];
+        let parkingSpots = [];
+        let directionArrows = []; // Array para armazenar as setas direcionais
+        let currentLevel = 1;
+        const totalLevels = 5; // Total de fases alterado para 5
+        let score = 100;
+        let gameTime = 0;
+        let gameInterval;
+        let isMobile = false;
+        let particles = []; // Array para partículas de fumaça (fumaça do pneu)
+        let collisionParticles = []; // Array para partículas de colisão (faíscas)
+        let confettiParticles = []; // Array para partículas de confete
+
+        // Imagem da Clara para o capô do carro e para a tela de vitória
+        const claraImage = new Image();
+        claraImage.src = '/2025-09-12_144942.jpg';
+        let claraImageLoaded = false;
+        claraImage.onload = () => {
+            claraImageLoaded = true;
+        };
+
+        // Control states
+        const keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false,
+            w: false,
+            a: false,
+            s: false,
+            d: false,
+            " ": false
+        };
+
+        // Touch control states
+        const touchControls = {
+            accelerate: false,
+            brake: false,
+            left: false,
+            right: false,
+            forward: false,
+            backward: false
+        };
+
+        // Music Player Variables
+        const audioPlayer = document.getElementById('game-audio');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const nextSongBtn = document.getElementById('next-song-btn');
+        let musicPlaylist = [
+            // Adicione seus arquivos MP3 aqui.
+            // Certifique-se de que os caminhos estão corretos!
+            './01 - Malandrinha.lite.mp3',
+            './12 - Criminalidade.lite.mp3',
+            './13 - Árvore.lite.mp3'
+        ];
+        let currentSongIndex = 0;
+
+        // Initialize the game
+        function init() {
+            canvas = document.getElementById('game-canvas');
+            ctx = canvas.getContext('2d');
+
+            // Set canvas size
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Check if mobile
+            isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (isMobile) {
+                setupTouchControls();
+            }
+
+            // Set up event listeners
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('next-level-btn').addEventListener('click', nextLevel);
+            document.getElementById('restart-btn').addEventListener('click', restartGame);
+            document.getElementById('play-again-btn').addEventListener('click', restartGame); // For victory screen
+            document.getElementById('continue-to-shopping-btn').addEventListener('click', showShoppingAnimation); // Novo botão
+            document.getElementById('shopping-play-again-btn').addEventListener('click', restartGame); // Botão na tela do shopping
+
+            // Keyboard controls
+            window.addEventListener('keydown', (e) => {
+                if (keys.hasOwnProperty(e.key)) {
+                    keys[e.key] = true;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (keys.hasOwnProperty(e.key)) {
+                    keys[e.key] = false;
+                }
+            });
+
+            // Music Player Event Listeners
+            playPauseBtn.addEventListener('click', togglePlayPause);
+            nextSongBtn.addEventListener('click', playNextSong);
+            audioPlayer.addEventListener('ended', playNextSong); // Play next song when current one ends
+
+            // Load first song
+            loadSong(currentSongIndex);
+
+            // Draw initial game state
+            draw();
+            updateHUD();
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw(); // Redraw after resize
+        }
+
+        function setupTouchControls() {
+            document.getElementById('accelerate-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.accelerate = true; });
+            document.getElementById('accelerate-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.accelerate = false; });
+
+            document.getElementById('brake-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.brake = true; });
+            document.getElementById('brake-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.brake = false; });
+
+            document.getElementById('left-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.left = true; });
+            document.getElementById('left-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.left = false; });
+
+            document.getElementById('right-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.right = true; });
+            document.getElementById('right-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.right = false; });
+
+            document.getElementById('forward-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.forward = true; });
+            document.getElementById('forward-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.forward = false; });
+
+            document.getElementById('backward-btn').addEventListener('touchstart', (e) => { e.preventDefault(); touchControls.backward = true; });
+            document.getElementById('backward-btn').addEventListener('touchend', (e) => { e.preventDefault(); touchControls.backward = false; });
+        }
+
+        function startGame() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            setupLevel(currentLevel);
+
+            // Start game loop
+            gameInterval = setInterval(update, 1000/60);
+
+            // Start timer
+            setInterval(() => {
+                if (document.getElementById('intro-screen').classList.contains('hidden') && gameInterval) {
+                    gameTime++;
+                    document.getElementById('time').textContent = gameTime;
+                }
+            }, 1000);
+            updateHUD();
+            // Try to play music automatically when game starts
+            audioPlayer.play().catch(error => {
+                console.log("Autoplay prevented. User interaction needed to play music.", error);
+                playPauseBtn.textContent = 'Play';
+            });
+            playPauseBtn.textContent = 'Pause';
+        }
+
+        function setupLevel(level) {
+            // Reset car position
+            car.x = 100;
+            car.y = 300;
+            car.speed = 0;
+            car.rotation = 0;
+
+            // Clear obstacles and parking spots
+            obstacles = [];
+            parkingSpots = [];
+            directionArrows = []; // Limpa as setas para cada nível
+            particles = []; // Limpa as partículas de fumaça
+            collisionParticles = []; // Limpa as partículas de colisão
+            confettiParticles = []; // Limpa os confetes
+
+            // Always add boundary walls
+            obstacles.push({x: 0, y: 0, width: canvas.width, height: 50, type: 'wall'});
+            obstacles.push({x: 0, y: canvas.height - 50, width: canvas.width, height: 50, type: 'wall'});
+            obstacles.push({x: 0, y: 0, width: 50, height: canvas.height, type: 'wall'});
+            obstacles.push({x: canvas.width - 50, y: 0, width: 50, height: canvas.height, type: 'wall'});
+
+            // Level specific setups
+            switch (level) {
+                case 1:
+                    // Estacionamento simples em linha reta
+                    obstacles.push({x: 300, y: 200, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 500, y: 400, width: 20, height: 20, type: 'cone'});
+                    parkingSpots.push({x: canvas.width - 150, y: canvas.height - 150, width: 80, height: 120, requiredRotation: 0});
+
+                    // Setas para a Fase 1
+                    directionArrows.push({x: 200, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: 400, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: 600, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: canvas.width - 110, y: canvas.height - 210, rotation: Math.PI / 2}); // Seta para baixo (para entrar na vaga)
+                    break;
+                case 2:
+                    // Nova Fase 2: Percurso em S com Cones
+                    car.x = 100; car.y = 300; car.rotation = 0; // Posição inicial
+
+                    // Cones para o percurso em S
+                    obstacles.push({x: 250, y: 200, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 250, y: 400, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 450, y: 200, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 450, y: 400, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 650, y: 200, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: 650, y: 400, width: 20, height: 20, type: 'cone'});
+
+                    // Ponto de chegada (vaga de estacionamento)
+                    parkingSpots.push({x: canvas.width - 150, y: canvas.height / 2 - 60, width: 80, height: 120, requiredRotation: 0});
+
+                    // Setas para a Fase 2
+                    directionArrows.push({x: 150, y: 300, rotation: 0}); // Início
+                    directionArrows.push({x: 350, y: 300, rotation: 0}); // Meio
+                    directionArrows.push({x: 550, y: 300, rotation: 0}); // Quase fim
+                    directionArrows.push({x: canvas.width - 110, y: canvas.height / 2, rotation: Math.PI / 2}); // Para entrar na vaga
+                    break;
+                case 3:
+                    // NOVA FASE 3: Estacionamento de Baliza (mais difícil)
+                    car.x = 100; car.y = 300; car.rotation = 0; // Posição inicial
+
+                    // Cones para delimitar a vaga de baliza
+                    // Ajuste na posição dos cones para uma vaga mais apertada
+                    obstacles.push({x: canvas.width - 200, y: 160, width: 20, height: 20, type: 'cone'}); // Cone superior da vaga
+                    obstacles.push({x: canvas.width - 200, y: 280, width: 20, height: 20, type: 'cone'}); // Cone inferior da vaga
+                    obstacles.push({x: canvas.width - 300, y: 160, width: 20, height: 20, type: 'cone'}); // Cone de referência para a manobra
+
+                    // Vaga de estacionamento (baliza)
+                    // Redução da largura da vaga para torná-la mais justa
+                    parkingSpots.push({x: canvas.width - 190, y: 180, width: 60, height: 100, requiredRotation: Math.PI / 2}); // Vaga de baliza (rotação de 90 graus)
+
+                    // Adicionar um obstáculo extra para simular um carro estacionado na frente
+                    obstacles.push({x: canvas.width - 250, y: 50, width: 50, height: 100, type: 'car'});
+
+                    // Setas para a Fase 3 (Baliza)
+                    directionArrows.push({x: 200, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: 400, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: canvas.width - 350, y: 300, rotation: 0}); // Seta para frente (antes da baliza)
+                    directionArrows.push({x: canvas.width - 250, y: 250, rotation: Math.PI / 2}); // Seta para indicar a entrada na baliza
+                    break;
+                case 4:
+                    // FASE 4 FACILITADA: Percurso com Obstáculos Variados
+                    car.x = 100; car.y = 300; car.rotation = 0; // Posição inicial ajustada
+
+                    // Obstáculos para um percurso mais simples e espaçado
+                    obstacles.push({x: 250, y: 150, width: 20, height: 100, type: 'cone'}); // Cone
+                    obstacles.push({x: 450, y: 350, width: 20, height: 100, type: 'cone'}); // Cone
+                    obstacles.push({x: 600, y: 100, width: 50, height: 50, type: 'car'}); // Carro estacionado
+
+                    // Vaga de estacionamento final, mais acessível
+                    parkingSpots.push({x: canvas.width - 150, y: canvas.height - 150, width: 100, height: 120, requiredRotation: 0}); // Vaga maior
+
+                    // Setas para a Fase 4
+                    directionArrows.push({x: 150, y: 300, rotation: 0}); // Início
+                    directionArrows.push({x: 350, y: 250, rotation: -Math.PI / 4}); // Virar levemente
+                    directionArrows.push({x: 550, y: 350, rotation: Math.PI / 4}); // Virar levemente
+                    directionArrows.push({x: canvas.width - 110, y: canvas.height - 210, rotation: Math.PI / 2}); // Para entrar na vaga
+                    break;
+                case 5:
+                    // FASE 5 FACILITADA: Estacionamento em Ângulo
+                    car.x = 100; car.y = 300; car.rotation = 0; // Posição inicial
+
+                    // Cones para delimitar a vaga em ângulo, mais espaçados
+                    obstacles.push({x: canvas.width - 250, y: 180, width: 20, height: 20, type: 'cone'});
+                    obstacles.push({x: canvas.width - 150, y: 280, width: 20, height: 20, type: 'cone'});
+
+                    // Vaga de estacionamento em ângulo (25 graus), maior e com ângulo menor
+                    parkingSpots.push({x: canvas.width - 200, y: 200, width: 100, height: 140, requiredRotation: Math.PI / 7}); // Aproximadamente 25 graus, vaga maior
+
+                    // Adicionar apenas um carro estacionado ao redor, mais distante
+                    obstacles.push({x: canvas.width - 100, y: 80, width: 50, height: 100, type: 'car'});
+
+                    // Setas para a Fase 5 (Estacionamento em Ângulo)
+                    directionArrows.push({x: 200, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: 400, y: 300, rotation: 0}); // Seta para frente
+                    directionArrows.push({x: canvas.width - 350, y: 280, rotation: -Math.PI / 7}); // Seta para indicar a entrada na vaga em ângulo
+                    break;
+            }
+            updateHUD();
+        }
+
+        function update() {
+            // Handle controls
+            handleInput();
+
+            // Update car position based on speed and rotation
+            car.rotation += car.steering;
+
+            // Calculate movement based on rotation
+            const dx = Math.sin(car.rotation) * car.speed;
+            const dy = -Math.cos(car.rotation) * car.speed;
+
+            car.x += dx;
+            car.y += dy;
+
+            // Generate smoke particles
+            generateSmoke();
+            updateParticles();
+            updateCollisionParticles(); // Atualiza partículas de colisão
+            updateConfettiParticles(); // ATENÇÃO: Adicionado aqui para atualizar os confetes
+
+            // Check collisions
+            checkCollisions();
+
+            // Check if parked successfully
+            checkParking();
+
+            // Draw everything
+            draw();
+        }
+
+        function handleInput() {
+            let isAccelerating = false;
+            let isBraking = false;
+
+            // Handle keyboard or touch controls
+            if (isMobile) {
+                // Mobile touch controls
+                if (touchControls.accelerate || touchControls.forward) {
+                    car.speed = Math.min(car.speed + car.acceleration, car.maxSpeed);
+                    isAccelerating = true;
+                } else if (touchControls.brake || touchControls.backward) {
+                    car.speed = Math.max(car.speed - car.deceleration * 2, -car.maxSpeed/2);
+                    isBraking = true;
+                } else {
+                    // Natural deceleration
+                    if (car.speed > 0) {
+                        car.speed = Math.max(car.speed - car.deceleration, 0);
+                    } else if (car.speed < 0) {
+                        car.speed = Math.min(car.speed + car.deceleration, 0);
+                    }
+                }
+
+                if (touchControls.left) {
+                    car.steering = -car.maxSteering;
+                } else if (touchControls.right) {
+                    car.steering = car.maxSteering;
+                } else {
+                    car.steering = 0;
+                }
+            } else {
+                // Keyboard controls (desktop)
+                if (keys.ArrowUp || keys.w) {
+                    car.speed = Math.min(car.speed + car.acceleration, car.maxSpeed);
+                    isAccelerating = true;
+                } else if (keys.ArrowDown || keys.s) {
+                    car.speed = Math.max(car.speed - car.deceleration * 2, -car.maxSpeed/2);
+                    isBraking = true;
+                } else {
+                    // Natural deceleration
+                    if (car.speed > 0) {
+                        car.speed = Math.max(car.speed - car.deceleration, 0);
+                    } else if (car.speed < 0) {
+                        car.speed = Math.min(car.speed + car.deceleration, 0);
+                    }
+                }
+
+                if (keys.ArrowLeft || keys.a) {
+                    car.steering = -car.maxSteering;
+                } else if (keys.ArrowRight || keys.d) {
+                    car.steering = car.maxSteering;
+                } else {
+                    car.steering = 0;
+                }
+
+                // Handbrake
+                if (keys[" "]) {
+                    car.speed *= 0.9; // Quick deceleration
+                    isBraking = true;
+                }
+            }
+
+            // Update speed display
+            document.getElementById('speed').textContent = Math.abs(Math.round(car.speed * 20));
+
+            // Trigger smoke generation based on acceleration/braking
+            if (isAccelerating && car.speed > car.maxSpeed * 0.5) {
+                // More smoke when accelerating fast
+                generateSmoke(2);
+            } else if (isBraking && Math.abs(car.speed) > 0.5) {
+                // More smoke when braking hard
+                generateSmoke(3);
+            } else if (Math.abs(car.speed) > 1) {
+                // Light smoke when moving
+                generateSmoke(1);
+            }
+        }
+
+        function checkCollisions() {
+            // Check wall collisions
+            for (const obstacle of obstacles) {
+                if (obstacle.type === 'wall' || obstacle.type === 'car' || obstacle.type === 'cone') {
+                    // Create a temporary rotated bounding box for the car for more accurate collision
+                    const carBoundingBox = getRotatedBoundingBox(car);
+
+                    // Create a simple bounding box for the obstacle
+                    const obstacleBoundingBox = {
+                        x: obstacle.x,
+                        y: obstacle.y,
+                        width: obstacle.width,
+                        height: obstacle.height
+                    };
+
+                    if (areRectanglesColliding(carBoundingBox, obstacleBoundingBox)) {
+                        // Handle collision
+                        score -= 5;
+                        document.getElementById('score').textContent = score;
+
+                        // Generate collision effects
+                        generateCollisionEffects(car.x + car.width / 2, car.y + car.height / 2);
+
+                        // Bounce back slightly
+                        car.speed = -car.speed * 0.5;
+
+                        // If score reaches 0, game over
+                        if (score <= 0) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
+
+            // Boundary checking (simplified for now, could use rotated bounding box too)
+            if (car.x < 0) {
+                car.x = 0;
+                car.speed = 0;
+                generateCollisionEffects(car.x, car.y + car.height / 2);
+            }
+            if (car.x + car.width > canvas.width) {
+                car.x = canvas.width - car.width;
+                car.speed = 0;
+                generateCollisionEffects(car.x + car.width, car.y + car.height / 2);
+            }
+            if (car.y < 0) {
+                car.y = 0;
+                car.speed = 0;
+                generateCollisionEffects(car.x + car.width / 2, car.y);
+            }
+            if (car.y + car.height > canvas.height) {
+                car.y = canvas.height - car.height;
+                car.speed = 0;
+                generateCollisionEffects(car.x + car.width / 2, car.y + car.height);
+            }
+        }
+
+        // Helper function to get a simple bounding box for a rotated rectangle
+        function getRotatedBoundingBox(rect) {
+            const cos = Math.cos(rect.rotation);
+            const sin = Math.sin(rect.rotation);
+            const x1 = -rect.width / 2;
+            const y1 = -rect.height / 2;
+            const x2 = rect.width / 2;
+            const y2 = rect.height / 2;
+
+            const points = [
+                { x: x1 * cos - y1 * sin, y: x1 * sin + y1 * cos },
+                { x: x2 * cos - y1 * sin, y: x2 * sin + y1 * cos },
+                { x: x1 * cos - y2 * sin, y: x1 * sin + y2 * cos },
+                { x: x2 * cos - y2 * sin, y: x2 * sin + y2 * cos }
+            ];
+
+            const minX = Math.min(...points.map(p => p.x));
+            const maxX = Math.max(...points.map(p => p.x));
+            const minY = Math.min(...points.map(p => p.y));
+            const maxY = Math.max(...points.map(p => p.y));
+
+            return {
+                x: rect.x + rect.width / 2 + minX,
+                y: rect.y + rect.height / 2 + minY,
+                width: maxX - minX,
+                height: maxY - minY
+            };
+        }
+
+        // AABB collision detection for two rectangles
+        function areRectanglesColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function checkParking() {
+            // For levels with multiple parking spots (like level 10), all must be "parked"
+            if (parkingSpots.length === 0) return; // No parking spots defined for this level
+
+            let allSpotsParked = true;
+            for (const spot of parkingSpots) {
+                if (!isParked(car, spot)) {
+                    allSpotsParked = false;
+                    break;
+                }
+            }
+
+            if (allSpotsParked) {
+                levelComplete();
+            }
+        }
+
+        function isParked(car, spot) {
+            // Check if car is properly positioned in the parking spot
+            // And has low speed
+            const carCenterX = car.x + car.width / 2;
+            const carCenterY = car.y + car.height / 2;
+            const spotCenterX = spot.x + spot.width / 2;
+            const spotCenterY = spot.y + spot.height / 2;
+
+            const distanceX = Math.abs(carCenterX - spotCenterX);
+            const distanceY = Math.abs(carCenterY - spotCenterY);
+
+            // Tolerance for position - adjusted for car size relative to spot
+            const positionToleranceX = (spot.width / 2) + (car.width / 2) - 10;
+            const positionToleranceY = (spot.height / 2) + (car.height / 2) - 10;
+
+            const isPositioned = distanceX < positionToleranceX && distanceY < positionToleranceY;
+
+            // Check rotation
+            let normalizedCarRotation = car.rotation % (2 * Math.PI);
+            if (normalizedCarRotation < 0) normalizedCarRotation += 2 * Math.PI;
+
+            let normalizedRequiredRotation = spot.requiredRotation % (2 * Math.PI);
+            if (normalizedRequiredRotation < 0) normalizedRequiredRotation += 2 * Math.PI;
+
+            const rotationDifference = Math.abs(normalizedCarRotation - normalizedRequiredRotation);
+            const rotationTolerance = 0.1; // ~5.7 degrees
+
+            const isRotated = rotationDifference < rotationTolerance || Math.abs(rotationDifference - Math.PI) < rotationTolerance; // Also check for 180 degree difference
+
+            // Check speed
+            const isStill = Math.abs(car.speed) < 0.5;
+
+            return isPositioned && isRotated && isStill;
+        }
+
+        function levelComplete() {
+            clearInterval(gameInterval);
+            gameInterval = null; // Clear interval ID
+
+            if (currentLevel < totalLevels) {
+                document.getElementById('level-complete-screen').classList.remove('hidden');
+            } else {
+                // All levels completed - victory!
+                showVictoryScreen();
+            }
+        }
+
+        function nextLevel() {
+            document.getElementById('level-complete-screen').classList.add('hidden');
+            currentLevel++;
+            setupLevel(currentLevel);
+            gameInterval = setInterval(update, 1000/60);
+            updateHUD();
+        }
+
+        function gameOver() {
+            clearInterval(gameInterval);
+            gameInterval = null; // Clear interval ID
+            document.getElementById('game-over-screen').classList.remove('hidden');
+            document.getElementById('score-display').textContent = `Sua pontuação: ${score}`;
+
+            // Calculate cost - the lower the score, the higher the cost
+            const cost = Math.max(150 - score, 50);
+            document.getElementById('cost-display').textContent = cost;
+        }
+
+        function showVictoryScreen() {
+            document.getElementById('victory-screen').classList.remove('hidden');
+            // Gerar confetes na vitória
+            for (let i = 0; i < 100; i++) {
+                confettiParticles.push(createConfetti());
+            }
+        }
+
+        function showShoppingAnimation() {
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('shopping-animation-screen').classList.remove('hidden');
+
+            // Reset animation for road lines
+            const roadLines = document.querySelectorAll('#shopping-animation-screen .road-line');
+            roadLines.forEach(line => {
+                line.style.animation = 'none';
+                void line.offsetWidth; // Trigger reflow
+                line.style.animation = 'moveRoadLines 8s linear infinite';
+            });
+
+            // Reset animation for Clara's car
+            const carAnimation = document.querySelector('#shopping-animation-screen .car-animation');
+            carAnimation.style.animation = 'none';
+            void carAnimation.offsetWidth; // Trigger reflow
+            carAnimation.style.animation = 'driveToShopping 8s forwards';
+
+            // Reset animation for traffic cars
+            const trafficCars = document.querySelectorAll('#shopping-animation-screen .traffic-car');
+            trafficCars.forEach(tCar => {
+                tCar.style.animation = 'none';
+                void tCar.offsetWidth; // Trigger reflow
+                tCar.style.animation = `trafficDrive 10s linear infinite ${tCar.style.animationDelay}`;
+            });
+
+
+            // Hide shopping mall initially
+            const shoppingMall = document.querySelector('#shopping-animation-screen .shopping-mall');
+            shoppingMall.classList.remove('show');
+            document.getElementById('shopping-play-again-btn').classList.add('hidden');
+
+            // Show shopping mall after car arrives
+            setTimeout(() => {
+                shoppingMall.classList.add('show');
+                document.getElementById('shopping-play-again-btn').classList.remove('hidden');
+            }, 7000); // Ajuste este tempo para coincidir com o final da animação do carro
+        }
+
+        function restartGame() {
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('shopping-animation-screen').classList.add('hidden'); // Esconde a tela do shopping
+            currentLevel = 1;
+            score = 100;
+            gameTime = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('time').textContent = gameTime;
+            // Limpar partículas de confete ao reiniciar
+            confettiParticles = [];
+            startGame();
+        }
+
+        function updateHUD() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').nextSibling.textContent = `/${totalLevels}`; // Atualiza o total de fases no HUD
+        }
+
+        // --- Smoke Particle System (Pneus) ---
+        function generateSmoke(intensity = 1) {
+            if (Math.random() < 0.1 * intensity) { // Adjust probability for more/less smoke
+                // Position the smoke at the back of the car
+                const smokeX = car.x + car.width / 2 - Math.sin(car.rotation) * (car.height / 2 + 5);
+                const smokeY = car.y + car.height / 2 + Math.cos(car.rotation) * (car.height / 2 + 5);
+
+                // Offset for left/right exhaust (simplified)
+                const offset = (Math.random() - 0.5) * car.width * 0.5;
+                const finalSmokeX = smokeX + Math.cos(car.rotation) * offset;
+                const finalSmokeY = smokeY + Math.sin(car.rotation) * offset;
+
+                particles.push({
+                    x: finalSmokeX,
+                    y: finalSmokeY,
+                    size: Math.random() * 5 + 2, // Random size
+                    life: 60, // Frames to live
+                    vx: (Math.random() - 0.5) * 0.5 - Math.sin(car.rotation) * 0.5, // Drift slightly
+                    vy: (Math.random() - 0.5) * 0.5 + Math.cos(car.rotation) * 0.5, // Drift slightly
+                    alpha: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.alpha = p.life / 60; // Fade out
+                p.size *= 1.02; // Grow slightly
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = `rgba(150, 150, 150, ${p.alpha})`; // Grey smoke
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        // --- End Smoke Particle System ---
+
+        // --- Collision Effects ---
+        function generateCollisionEffects(x, y) {
+            // Show "POW!" text
+            const powText = document.getElementById('pow-text');
+            powText.style.left = `${x - powText.offsetWidth / 2}px`;
+            powText.style.top = `${y - powText.offsetHeight / 2}px`;
+            powText.style.display = 'block';
+            powText.style.animation = 'none'; // Reset animation
+            void powText.offsetWidth; // Trigger reflow
+            powText.style.animation = 'powFadeOut 0.8s forwards';
+            setTimeout(() => {
+                powText.style.display = 'none';
+            }, 800); // Hide after animation
+
+            // Generate sparks
+            for (let i = 0; i < 10; i++) {
+                collisionParticles.push({
+                    x: x,
+                    y: y,
+                    size: Math.random() * 3 + 1,
+                    life: 30,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    color: `rgb(255, ${Math.floor(Math.random() * 150)}, 0)` // Orange/yellow sparks
+                });
+            }
+        }
+
+        function updateCollisionParticles() {
+            for (let i = collisionParticles.length - 1; i >= 0; i--) {
+                const p = collisionParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.vx *= 0.9; // Slow down
+                p.vy *= 0.9; // Slow down
+                p.vy += 0.2; // Gravity effect
+
+                if (p.life <= 0) {
+                    collisionParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawCollisionParticles() {
+            for (const p of collisionParticles) {
+                ctx.save();
+                ctx.globalAlpha = p.life / 30; // Fade out
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        // --- End Collision Effects ---
+
+        // --- Confetti Animation (Victory Screen) ---
+        function createConfetti() {
+            const colors = ['#f39c12', '#3498db', '#2ecc71', '#9b59b6', '#e74c3c'];
+            return {
+                x: Math.random() * canvas.width,
+                y: -Math.random() * canvas.height, // Start above canvas
+                size: Math.random() * 10 + 5,
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 3 + 2,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                life: 300 // Confetti lasts longer
+            };
+        }
+
+        function updateConfettiParticles() {
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+                p.vy += 0.05; // Gravity
+                p.life--;
+
+                if (p.y > canvas.height || p.life <= 0) {
+                    confettiParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawConfettiParticles() {
+            for (const p of confettiParticles) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+            }
+        }
+        // --- End Confetti Animation ---
+
+        // --- Music Player Functions ---
+        function loadSong(index) {
+            if (musicPlaylist.length > 0) {
+                audioPlayer.src = musicPlaylist[index];
+                audioPlayer.load(); // Load the new song
+                // If the game has started, try to play it
+                if (gameInterval) {
+                    audioPlayer.play().catch(error => {
+                        console.log("Autoplay prevented for new song. User interaction needed.", error);
+                    });
+                    playPauseBtn.textContent = 'Pause';
+                } else {
+                    playPauseBtn.textContent = 'Play';
+                }
+            } else {
+                console.log("No songs in the playlist.");
+                playPauseBtn.textContent = 'Play';
+            }
+        }
+
+        function togglePlayPause() {
+            if (audioPlayer.paused) {
+                audioPlayer.play().catch(error => {
+                    console.log("Play prevented. User interaction needed.", error);
+                });
+                playPauseBtn.textContent = 'Pause';
+            } else {
+                audioPlayer.pause();
+                playPauseBtn.textContent = 'Play';
+            }
+        }
+
+        function playNextSong() {
+            currentSongIndex = (currentSongIndex + 1) % musicPlaylist.length;
+            loadSong(currentSongIndex);
+        }
+        // --- End Music Player Functions ---
+
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw road
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw road markings (simplified for now, could be more complex per level)
+            ctx.fillStyle = '#ecf0f1';
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.fillRect(i, canvas.height / 2 - 2, 30, 4);
+            }
+
+            // Draw obstacles
+            for (const obstacle of obstacles) {
+                if (obstacle.type === 'wall') {
+                    ctx.fillStyle = '#34495e';
+                } else if (obstacle.type === 'car') {
+                    ctx.fillStyle = '#e74c3c';
+                } else if (obstacle.type === 'cone') {
+                    ctx.fillStyle = '#f39c12';
+                }
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+                // Add details to cars
+                if (obstacle.type === 'car') {
+                    ctx.fillStyle = '#3498db'; // Windows
+                    ctx.fillRect(obstacle.x + 5, obstacle.y + 5, obstacle.width - 10, 15);
+                    ctx.fillRect(obstacle.x + 5, obstacle.y + obstacle.height - 20, obstacle.width - 10, 15);
+                }
+
+                // Add cone pattern
+                if (obstacle.type === 'cone') {
+                    ctx.fillStyle = '#ffffff';
+                    for (let i = 0; i < obstacle.height; i += 5) {
+                        ctx.fillRect(obstacle.x, obstacle.y + i, obstacle.width, 2);
+                    }
+                }
+            }
+
+            // Draw parking spots
+            for (const spot of parkingSpots) {
+                ctx.strokeStyle = '#27ae60';
+                ctx.lineWidth = 3;
+
+                ctx.save();
+                ctx.translate(spot.x + spot.width / 2, spot.y + spot.height / 2);
+                ctx.rotate(spot.requiredRotation);
+
+                // Draw the rectangle for the parking spot
+                ctx.strokeRect(-spot.width / 2, -spot.height / 2, spot.width, spot.height);
+
+                // Draw dashed lines inside
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(-spot.width / 2 + 2, -spot.height / 2 + 2, spot.width - 4, spot.height - 4);
+                ctx.setLineDash([]);
+
+                ctx.restore();
+            }
+
+            // Draw direction arrows
+            for (const arrow of directionArrows) {
+                ctx.save();
+                ctx.translate(arrow.x, arrow.y);
+                ctx.rotate(arrow.rotation);
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.7)'; // Amarelo semi-transparente
+                ctx.beginPath();
+                ctx.moveTo(-15, -10);
+                ctx.lineTo(15, -10);
+                ctx.lineTo(15, -20);
+                ctx.lineTo(30, 0);
+                ctx.lineTo(15, 20);
+                ctx.lineTo(15, 10);
+                ctx.lineTo(-15, 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw car
+            ctx.save();
+            ctx.translate(car.x + car.width / 2, car.y + car.height / 2);
+            ctx.rotate(car.rotation);
+
+            // Car body
+            ctx.fillStyle = '#9b59b6'; // Purple car for Clara
+            ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+
+            // Car details
+            ctx.fillStyle = '#3498db'; // Windows
+            ctx.fillRect(-car.width / 2 + 5, -car.height / 2 + 5, car.width - 10, 15);
+            ctx.fillRect(-car.width / 2 + 5, car.height / 2 - 20, car.width - 10, 15);
+
+            // Wheels
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(-car.width / 2 - 3, -car.height / 2 + 10, 3, 10);
+            ctx.fillRect(-car.width / 2 - 3, car.height / 2 - 20, 3, 10);
+            ctx.fillRect(car.width / 2, -car.height / 2 + 10, 3, 10);
+            ctx.fillRect(car.width / 2, car.height / 2 - 20, 3, 10);
+
+            // Draw Clara's image on the car hood
+            if (claraImageLoaded) {
+                const imageWidth = car.width * 0.7;
+                const imageHeight = car.height * 0.3;
+                ctx.drawImage(claraImage, -imageWidth / 2, -car.height / 2 + 5, imageWidth, imageHeight);
+            }
+
+            ctx.restore();
+
+            // Draw smoke particles AFTER the car, so they appear behind it
+            drawParticles();
+            drawCollisionParticles(); // Desenha as partículas de colisão
+            drawConfettiParticles(); // ATENÇÃO: Adicionado aqui para desenhar os confetes
+        }
+
+        // Start the game when the page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
